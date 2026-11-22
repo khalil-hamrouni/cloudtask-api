@@ -1,35 +1,104 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel
-
+import sqlite3
+from pathlib import Path
 
 
 app=FastAPI()
 
+def get_db_connection():
+    db_path = Path(__file__).with_name("tasks.db")
+    return sqlite3.connect(db_path)
 
 class TaskCreate(BaseModel):
     title: str
     done: bool = False
 
-
-@app.post("/task")
+@app.post("/tasks",status_code=201)
 def create_task(task : TaskCreate):
+  connection = get_db_connection()
+  try:
+    cursor=connection.execute(
+      "insert into tasks (title,done) values(?,?)",
+      (task.title,int(task.done))
+    )
+    connection.commit()
+  finally:
+    connection.close()
+  task_id=cursor.lastrowid
   return{
-    "message":"task_received",
-    "task"  : task
+    "id":task_id,
+    "title":task.title,
+    "done"  : task.done
   }
 
-@app.get("/")
-def home():
- return {"message":"hello from my first API devlopee by khalil"}
 
-@app.get("/health")
-def health():
- return{"status":"ok"}
+@app.put("/tasks/{task_id}")
+def update_task(task_id:int , task:TaskCreate):
+ connection = get_db_connection()  
+ try:
+   cursor=connection.execute(
+     """
+      update tasks
+      set title=?,done =?
+      where id=?
+    """,
+  (task.title,int(task.done),task_id)
+   )
+   connection.commit()
+   if cursor.rowcount==0:
+     raise HTTPException(
+       status_code=404,
+       detail="task not found"
+     )
+ finally:
+    connection.close()
 
-@app.get("/task")
+ return {
+   "id":task_id,
+   "title":task.title,
+   "done":task.done
+ }
+
+@app.get("/tasks")
 def get_task():
-    task=[
-       {"id":1,"titre":"learn python","done":True},
-       {"id":2,"titre":"learn FastAPI","done":False}
-    ]
-    return{"task": task}
+    connection = get_db_connection()
+    try:
+      cursor=connection.execute(
+        """
+          select * from tasks
+        """ 
+      )
+      rows=cursor.fetchall()
+    finally:
+      connection.close()
+    tasks=[]
+    for row in rows:
+      task={"id":row[0],
+            "title":row[1],
+            "done":bool(row[2])
+            }
+      tasks.append(task)
+    return{"task": tasks}
+
+@app.delete("/tasks/{task_id}")
+def delete_task(task_id:int):
+ connection = get_db_connection()
+ try:
+    cursor=connection.execute("""
+    delete from tasks where id=?     
+      """,
+      (task_id,)
+       )
+    connection.commit()
+    if cursor.rowcount==0:
+      raise HTTPException(
+        status_code=404,
+        detail="task not found"
+      )
+ finally:
+   connection.close()
+ return {
+   "message":"task deleted",
+   "id":task_id
+ }

@@ -1,7 +1,9 @@
 from fastapi import FastAPI,HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 import sqlite3
 from pathlib import Path
+from typing import Annotated
+from pydantic import StringConstraints
 
 
 app=FastAPI()
@@ -11,7 +13,12 @@ def get_db_connection():
     return sqlite3.connect(db_path)
 
 class TaskCreate(BaseModel):
-    title: str
+    title: Annotated[str,
+                     StringConstraints(
+                       strip_whitespace=True,
+                       min_length=3
+                     )
+    ]
     done: bool = False
 
 @app.post("/tasks",status_code=201)
@@ -79,7 +86,7 @@ def get_task():
             "done":bool(row[2])
             }
       tasks.append(task)
-    return{"task": tasks}
+    return{"tasks": tasks}
 
 @app.delete("/tasks/{task_id}")
 def delete_task(task_id:int):

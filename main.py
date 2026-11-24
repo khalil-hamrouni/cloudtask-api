@@ -1,16 +1,11 @@
-from fastapi import FastAPI,HTTPException
-from pydantic import BaseModel,Field
-import sqlite3
-from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, StringConstraints
 from typing import Annotated
-from pydantic import StringConstraints
+from bd import get_db_connection
 
 
 app=FastAPI()
 
-def get_db_connection():
-    db_path = Path(__file__).with_name("tasks.db")
-    return sqlite3.connect(db_path)
 
 class TaskCreate(BaseModel):
     title: Annotated[str,

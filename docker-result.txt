@@ -1,0 +1,31 @@
+﻿Task table created successfully
+INFO:     172.17.0.1:60614 - "GET / HTTP/1.1" 404 Not Found
+docker : INFO:     Started server process [1]
+At line:1 char:1
++ docker logs cloudtask-api 2>&1 | Out-File docker-result.txt -Encoding ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO:     Started server process 
+    [1]:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     172.17.0.1:60614 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     172.17.0.1:60626 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:60626 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1]
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     172.17.0.1:33284 - "GET /tasks HTTP/1.1" 200 OK
+INFO:     172.17.0.1:36818 - "POST /tasks HTTP/1.1" 201 Created
+INFO:     172.17.0.1:37658 - "GET /tasks HTTP/1.1" 200 OK
+Task table created successfully
+INFO:     172.17.0.1:52990 - "GET /docs HTTP/1.1" 200 OK
+INFO:     172.17.0.1:52990 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     172.17.0.1:52990 - "GET /tasks HTTP/1.1" 200 OK

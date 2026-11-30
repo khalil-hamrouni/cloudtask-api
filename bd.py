@@ -1,8 +1,10 @@
 import sqlite3
 from pathlib import Path
+import os
 
-DB_PATH = Path(__file__).with_name("tasks.db")
+Ancien_DB_PATH = Path(__file__).with_name("tasks.db")
 
+DB_PATH=os.getenv("DB_PATH",str(Ancien_DB_PATH))
 
 def get_db_connection():
     return sqlite3.connect(DB_PATH)

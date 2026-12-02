@@ -37,7 +37,7 @@ def test_create_task_without_title():
     )
     assert response.status_code==422
 
-def test_get_task():
+def test_get_task(test_bd):
  response=client.get("/tasks")
  assert response.status_code ==200 
  assert "tasks" in response.json()

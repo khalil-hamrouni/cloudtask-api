@@ -1,8 +1,9 @@
+
 # CloudTask API
 
 A REST API for task management built with Python, FastAPI, SQLite, Docker and Docker Compose.
 
-The project demonstrates backend development, automated testing, containerization and persistent database storage.
+The project demonstrates backend development, automated testing, continuous integration, containerization and persistent database storage.
 
 ## Features
 
@@ -11,6 +12,9 @@ The project demonstrates backend development, automated testing, containerizatio
 - Input validation with Pydantic.
 - SQLite database integration.
 - Automated API testing with pytest.
+- Continuous Integration with GitHub Actions.
+- Automatic testing on every push to the main branch.
+- Isolated temporary databases for automated tests.
 - Docker containerization.
 - Docker Compose service management.
 - Persistent database storage with Docker volumes.
@@ -31,11 +35,15 @@ The project demonstrates backend development, automated testing, containerizatio
 | Docker | Containerization |
 | Docker Compose | Service management |
 | Git & GitHub | Version control |
+| GitHub Actions | Continuous Integration |
 
 ## Project Structure
 
 ```text
 cloudtask-api/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── main.py
 ├── bd.py
 ├── test_main.py
@@ -261,13 +269,153 @@ Install the project dependencies and run:
 python -m pytest -v
 ```
 
-Last verified automated test result:
+### Automated Test Coverage
+
+| Test | Purpose |
+|---|---|
+| `test_create_task_without_title` | Verify that a missing title returns HTTP 422 |
+| `test_get_task` | Verify task list retrieval and response structure |
+| `test_create_task` | Verify successful task creation and response data |
+| `test_create_task_and_get` | Verify that a created task can be retrieved |
+| `test_reject_whiteespace_title` | Verify that whitespace-only titles return HTTP 422 |
+
+Update and delete operations are not yet covered by the automated test suite.
+
+### Database Isolation
+
+Database-dependent tests use pytest fixtures, temporary SQLite databases and monkeypatching.
+
+The `test_bd` fixture:
+
+- Creates a temporary SQLite database.
+- Initializes the tasks table.
+- Replaces the application's database connection during testing.
+
+This allows automated tests to run independently of the application's local database and Docker volume.
+
+Running `python bd.py` is not required before running the current test suite.
+
+### Verified Local Test Result
 
 ```text
-5 passed in 1.10s
+5 passed in 1.25s
 ```
 
-The tests cover task creation, task retrieval and input validation.
+## Continuous Integration (CI)
+
+This project uses GitHub Actions to automatically run automated tests on every push to the `main` branch.
+
+### Workflow Configuration
+
+| Setting | Value |
+|---|---|
+| Workflow name | CloudTask CI |
+| Configuration file | `.github/workflows/ci.yml` |
+| Trigger | Push |
+| Branch | main |
+| Job | test |
+| Runner | ubuntu-latest |
+| Python version | 3.14 |
+| Testing framework | pytest |
+
+### CI Pipeline
+
+```text
+Developer
+    |
+    +-- Git commit
+    |
+    +-- Git push to main
+              |
+              v
+        GitHub Actions
+              |
+              v
+        Ubuntu Runner
+              |
+              +-- Checkout source code
+              |
+              +-- Set up Python 3.14
+              |
+              +-- Install dependencies
+              |
+              +-- Run automated tests
+              |
+              v
+        Success or Failure
+```
+
+### Workflow Steps
+
+| Step | Implementation | Purpose |
+|---|---|---|
+| Checkout source code | `actions/checkout@v4` | Retrieve repository files |
+| Set up Python | `actions/setup-python@v5` | Prepare the Python environment |
+| Install dependencies | `pip install -r requirements.txt` | Install required libraries |
+| Run tests | `python -m pytest -v` | Execute automated tests |
+
+The current CI pipeline runs directly on an Ubuntu runner without requiring Docker or Docker Compose.
+
+### How to View CI Results
+
+1. Open the GitHub repository.
+2. Select the Actions tab.
+3. Select the CloudTask CI workflow.
+4. Open the latest workflow run.
+5. Select the test job.
+6. Expand the Run tests step to inspect the logs.
+
+A successful workflow indicates that all required workflow steps completed successfully.
+
+### Verified CI Results
+
+| Workflow | Commit | Status | Duration |
+|---|---|---|---|
+| CloudTask CI #1 | `9fadb3e` | Failed | 20s |
+| CloudTask CI #2 | `976a996` | Success | 16s |
+
+Latest verified CI test result:
+
+| Metric | Result |
+|---|---|
+| Tests collected | 5 |
+| Tests passed | 5 |
+| Tests failed | 0 |
+| Deprecation warnings in pytest logs | 1 |
+| Operating system | Linux |
+| Python version | 3.14.10 |
+| Pytest version | 9.2.0 |
+
+[View GitHub Actions results](https://github.com/khalil-hamrouni/cloudtask-api/actions)
+
+### CI Debugging and Resolution
+
+The initial CI execution detected a database isolation issue in `test_get_task`.
+
+Error:
+
+```text
+sqlite3.OperationalError: no such table: tasks
+```
+
+The test depended on the application's existing local database, which was unavailable in the GitHub Actions environment.
+
+The issue was resolved by applying the existing `test_bd` fixture:
+
+```python
+def test_get_task(test_bd):
+```
+
+The fix was verified locally and through a successful GitHub Actions execution.
+
+**Fix commit:** `976a996`
+
+### Known Limitations
+
+- The pytest logs report a non-blocking StarletteDeprecationWarning related to HTTPX and recommend migrating to httpx2. This requires future compatibility review.
+- Automated tests currently cover task creation, retrieval and input validation.
+- The CI workflow does not currently build or test the Docker image.
+- Automated deployment is not configured.
 
 ## Alternative — Standalone Docker
 
@@ -308,10 +456,10 @@ Unlike the Docker Compose configuration, this standalone command does not attach
 - [x] Environment-based database configuration
 - [x] Persistent database storage
 - [x] Container recreation and persistence verification
-
-### Planned
-
-- [ ] Continuous Integration with GitHub Actions
+- [x] Continuous Integration with GitHub Actions
+- [x] Automatic testing on push
+- [x] Database isolation for database-dependent tests
+- [x] Successful CI execution verified
 
 ## Author
 

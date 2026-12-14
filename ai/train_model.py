@@ -3,6 +3,8 @@ from sklearn.tree import DecisionTreeClassifier
 import matplotlib.pyplot as plt
 from sklearn.tree import plot_tree
 import pandas as pd
+import joblib
+
 
 model=DecisionTreeClassifier(
     criterion="gini",
@@ -10,6 +12,9 @@ model=DecisionTreeClassifier(
     random_state=42
 )
 model.fit(x_train,y_train)
+model_path="ai/models/decision_tree.joblib"
+joblib.dump(model,model_path)
+print("Model saved successfully:", model_path)
 
 print("Model trained successfully")
 print("tree depth:",model.get_depth())

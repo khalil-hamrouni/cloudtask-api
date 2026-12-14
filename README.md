@@ -1,41 +1,65 @@
-
 # CloudTask API
 
-A REST API for task management built with Python, FastAPI, SQLite, Docker and Docker Compose.
+A RESTful task management API with integrated machine learning inference, built using FastAPI, SQLite and scikit-learn.
 
-The project demonstrates backend development, automated testing, continuous integration, containerization and persistent database storage.
+CloudTask API combines task management, input validation, persistent storage, automated testing and machine learning to predict whether a task is likely to be completed on time.
 
 ## Features
 
-- Task management with CRUD operations.
-- RESTful API architecture.
-- Input validation with Pydantic.
-- SQLite database integration.
-- Automated API testing with pytest.
-- Continuous Integration with GitHub Actions.
-- Automatic testing on every push to the main branch.
-- Isolated temporary databases for automated tests.
-- Docker containerization.
-- Docker Compose service management.
-- Persistent database storage with Docker volumes.
-- Environment-based database configuration.
-- Interactive API documentation.
+- RESTful task management with CRUD operations.
+- SQLite database with environment-based configuration.
+- Machine learning inference through a dedicated prediction endpoint.
+- Input validation using Pydantic.
+- Model persistence and reusable inference service.
+- Automated API testing with pytest and FastAPI TestClient.
+- Continuous integration with GitHub Actions.
+- Docker Compose configuration and persistent database storage.
+- Interactive API documentation with Swagger UI and ReDoc.
 
 ## Tech Stack
 
 | Technology | Purpose |
 |---|---|
-| Python 3.14 | Programming language |
+| Python 3.14 | Application development |
 | FastAPI | REST API framework |
 | Uvicorn | ASGI server |
-| SQLite | Database |
-| Pydantic | Input validation |
+| SQLite | Data persistence |
+| Pydantic | Schema validation |
+| Pandas | Data processing |
+| Scikit-learn | Machine learning |
+| Joblib | Model serialization |
+| Matplotlib | Data visualization |
 | Pytest | Automated testing |
 | HTTPX | HTTP testing |
-| Docker | Containerization |
-| Docker Compose | Service management |
-| Git & GitHub | Version control |
-| GitHub Actions | Continuous Integration |
+| Docker & Compose | Containerization |
+| GitHub Actions | Continuous integration |
+
+## Architecture
+
+```text
+Client
+  |
+  v
+FastAPI
+  |
+  +-- Task Management
+  |     |
+  |     +-- SQLite Database
+  |
+  +-- Prediction Endpoint
+        |
+        +-- Pydantic Validation
+        |
+        +-- Inference Service
+              |
+              +-- Pandas DataFrame
+              |
+              +-- Decision Tree Model
+              |
+              +-- Prediction Response
+```
+
+The inference service is separated from the API layer. The trained model is loaded once per application process and reused across prediction requests, avoiding repeated disk access and model training.
 
 ## Project Structure
 
@@ -44,6 +68,19 @@ cloudtask-api/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml
+├── ai/
+│   ├── data/
+│   ├── models/
+│   │   └── decision_tree.joblib
+│   ├── analyze_data.py
+│   ├── clean_data.py
+│   ├── visualize_data.py
+│   ├── generate_data.py
+│   ├── split_data.py
+│   ├── train_model.py
+│   ├── evaluate_model.py
+│   ├── load_model.py
+│   └── predictor.py
 ├── main.py
 ├── bd.py
 ├── test_main.py
@@ -54,415 +91,385 @@ cloudtask-api/
 └── README.md
 ```
 
-## API Endpoints
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | /tasks | Get all tasks |
-| POST | /tasks | Create a task |
-| PUT | /tasks/{task_id} | Update a task |
-| DELETE | /tasks/{task_id} | Delete a task |
-
-## Quick Start — Docker Compose
+## Getting Started
 
 ### Prerequisites
 
+- Python 3.14
 - Git
-- Docker
-- Docker Compose
-- Running Docker Engine
+- Access to the repository
 
-Python is not required on the host when using Docker.
+### Installation
 
-### 1. Clone the repository
+Clone the repository and navigate to its root directory.
 
 ```bash
 git clone https://github.com/khalil-hamrouni/cloudtask-api.git
 cd cloudtask-api
 ```
 
-### 2. Build and start the application
-
-```bash
-docker compose up --build -d
-```
-
-Docker Compose builds the application image, creates the required container, configures networking and attaches persistent storage.
-
-The database is initialized automatically at startup.
-
-### 3. Access the API
-
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
-- Tasks: http://localhost:8000/tasks
-
-## Docker Architecture
-
-```text
-Docker Compose
-    |
-    +-- API Service
-    |     |
-    |     +-- Docker Image
-    |     +-- API Container
-    |           |
-    |           +-- /data/tasks.db
-    |                    |
-    +-- Named Volume: task_data
-```
-
-The API is accessible through port 8000 on the local machine. The SQLite database is stored in a named Docker volume independently of the container lifecycle.
-
-## Configuration
-
-| Setting | Value |
-|---|---|
-| Service name | api |
-| Host address | 127.0.0.1 |
-| Host port | 8000 |
-| Container port | 8000 |
-| Environment variable | DB_PATH |
-| Database path in Compose | /data/tasks.db |
-| Volume | task_data |
-| Volume mount | /data |
-
-The `DB_PATH` environment variable allows the application to use different database locations without modifying the source code.
-
-When this variable is not defined, the application uses `tasks.db` in the directory containing `bd.py`.
-
-## Docker Compose Commands
-
-| Command | Purpose |
-|---|---|
-| `docker compose config` | Validate the Compose configuration |
-| `docker compose up -d` | Start the application |
-| `docker compose up --build -d` | Build and start the application |
-| `docker compose ps` | List service containers |
-| `docker compose logs api` | View application logs |
-| `docker compose stop` | Stop containers |
-| `docker compose start` | Start existing containers |
-| `docker compose down` | Remove containers and the default network |
-| `docker volume ls` | List Docker volumes |
-
-## Persistent Database Storage
-
-The application uses a named Docker volume to preserve SQLite data.
-
-Data remains available when containers are stopped, restarted, removed or recreated through the standard Compose lifecycle.
-
-To recreate the application while preserving its data:
-
-```bash
-docker compose down
-docker compose up -d
-```
-
-**Warning:** The `docker compose down -v` command also removes the project's named volume and can delete the stored database.
-
-## Persistence Verification
-
-Database persistence was tested by removing and recreating the API container.
-
-| Verification | Result |
-|---|---|
-| Create and retrieve a task | Passed |
-| Remove the API container | Passed |
-| Preserve the named volume | Passed |
-| Recreate the API container | Passed |
-| Confirm a different container ID | Passed |
-| Retrieve the original task | Passed |
-| Verify the read/write volume mount | Passed |
-
-The same task was successfully retrieved before and after container recreation:
-
-```json
-{
-  "tasks": [
-    {
-      "id": 1,
-      "title": "Learn Docker Compose",
-      "done": false
-    }
-  ]
-}
-```
-
-This confirms that the database content survives container recreation.
-
-## Local Development
-
-### 1. Create a virtual environment
+Create a virtual environment.
 
 ```bash
 python -m venv .venv
 ```
 
-### 2. Activate the virtual environment
-
-Windows PowerShell:
+Activate it on Windows:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-Linux:
+Or on Linux and macOS:
 
 ```bash
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
+Install dependencies:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### 4. Initialize the database
+Initialize the database:
 
 ```bash
 python bd.py
 ```
 
-### 5. Start the API
+### Model Preparation
 
-```bash
-python -m uvicorn main:app --reload
+The prediction endpoint requires the trained model artifact:
+
+```text
+ai/models/decision_tree.joblib
 ```
 
-Stop the Docker Compose application first if it is already using port 8000.
+If the artifact is unavailable, create the `ai/models/` directory, generate the dataset and train the model from the repository root.
 
-## Example Request
+```bash
+python ai/generate_data.py
+python ai/train_model.py
+```
+
+Close the visualization window if the training script displays one.
+
+Only load trusted Joblib artifacts and use compatible dependency versions.
+
+### Run the Application
+
+```bash
+python -m uvicorn main:app
+```
+
+The API is available at:
+
+- API: http://127.0.0.1:8000
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
+
+Run the application from the repository root because the current model path is relative to the working directory.
+
+## API Reference
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/tasks` | Retrieve all tasks |
+| POST | `/tasks` | Create a task |
+| PUT | `/tasks/{task_id}` | Update a task |
+| DELETE | `/tasks/{task_id}` | Delete a task |
+| POST | `/predict` | Predict task completion on time |
+
+### Create a Task
 
 **POST /tasks**
 
 ```json
 {
-  "title": "Learn Docker Compose",
+  "title": "Develop authentication API",
   "done": false
 }
 ```
 
-Example response:
+Example response — HTTP 201:
 
 ```json
 {
   "id": 1,
-  "title": "Learn Docker Compose",
+  "title": "Develop authentication API",
   "done": false
 }
 ```
 
-## Validation Rules
+### Predict Task Completion
 
-- The title is required.
-- The title must contain at least three characters after trimming whitespace.
-- Whitespace-only titles are rejected.
-- The done field is a boolean.
-- The default value of done is false.
+**POST /predict**
+
+Request body:
+
+```json
+{
+  "estimated_minutes": 60,
+  "difficulty": 2,
+  "priority": 3
+}
+```
+
+Verified response — HTTP 200:
+
+```json
+{
+  "prediction": 1
+}
+```
+
+| Prediction | Interpretation |
+|---|---|
+| 0 | Task is predicted not to finish on time |
+| 1 | Task is predicted to finish on time |
+
+The prediction endpoint performs inference independently of the task database. It does not create or update stored tasks.
+
+### Input Validation
+
+| Field | Type | Accepted range |
+|---|---|---|
+| estimated_minutes | Integer | 15–120 |
+| difficulty | Integer | 1–3 |
+| priority | Integer | 1–3 |
+
+All prediction fields are required.
+
+Missing fields, invalid types and out-of-range values return HTTP 422 with structured validation errors.
+
+Task titles must contain at least three characters after whitespace trimming. The `done` field defaults to `false`.
+
+## Machine Learning
+
+### Dataset
+
+The model is trained on a reproducible synthetic dataset containing 200 task records.
+
+| Column | Role | Description |
+|---|---|---|
+| task_id | Identifier | Unique task identifier |
+| estimated_minutes | Feature | Estimated completion time |
+| difficulty | Feature | Task difficulty |
+| priority | Feature | Task priority |
+| completed_on_time | Target | Binary completion label |
+
+The dataset generation process uses a fixed random seed and a rule-based labeling mechanism with random label noise.
+
+The dataset is divided into stratified training and testing subsets.
+
+| Subset | Samples | Percentage |
+|---|---:|---:|
+| Training | 160 | 80% |
+| Testing | 40 | 20% |
+
+No overlapping samples were found between the training and testing subsets.
+
+### Model Configuration
+
+| Parameter | Value |
+|---|---|
+| Algorithm | DecisionTreeClassifier |
+| Criterion | Gini impurity |
+| Maximum depth | 3 |
+| Random state | 42 |
+| Actual tree depth | 3 |
+| Number of leaves | 8 |
+
+The trained model is serialized using Joblib and reused by the inference service without retraining for each request.
+
+### Model Evaluation
+
+| Metric | Result |
+|---|---:|
+| Majority-class baseline | 60% |
+| Training accuracy | 85.625% |
+| Test accuracy | 82.5% |
+| Correct test predictions | 33/40 |
+| Incorrect test predictions | 7/40 |
+| Generalization gap | 3.125 percentage points |
+| Improvement over baseline | 22.5 percentage points |
+
+Confusion matrix:
+
+| Actual / Predicted | Class 0 | Class 1 |
+|---|---:|---:|
+| Class 0 | 11 | 5 |
+| Class 1 | 2 | 22 |
+
+The reported metrics describe performance on the synthetic test dataset and do not establish real-world predictive accuracy.
+
+### Decision Tree Visualization
+
+![Decision Tree](ai/data/decision_tree.png)
+
+### Inference Pipeline
+
+```text
+JSON Request
+     |
+Pydantic Validation
+     |
+Feature Extraction
+     |
+Pandas DataFrame
+     |
+DecisionTreeClassifier.predict()
+     |
+NumPy Output Conversion
+     |
+JSON Response
+```
 
 ## Testing
 
-Install the project dependencies and run:
+Run the complete test suite:
 
 ```bash
 python -m pytest -v
 ```
 
+Run valid prediction tests:
+
+```bash
+python -m pytest -v test_main.py::test_predict_valid_input
+```
+
+Run invalid prediction tests:
+
+```bash
+python -m pytest -v test_main.py::test_predict_invalid_input
+```
+
 ### Automated Test Coverage
 
-| Test | Purpose |
+| Area | Coverage |
 |---|---|
-| `test_create_task_without_title` | Verify that a missing title returns HTTP 422 |
-| `test_get_task` | Verify task list retrieval and response structure |
-| `test_create_task` | Verify successful task creation and response data |
-| `test_create_task_and_get` | Verify that a created task can be retrieved |
-| `test_reject_whiteespace_title` | Verify that whitespace-only titles return HTTP 422 |
+| Task creation | Successful creation and response validation |
+| Task retrieval | List retrieval and persistence |
+| Task validation | Missing and whitespace-only titles |
+| Prediction | Both binary prediction classes |
+| Missing features | Required field validation |
+| Invalid types | Integer parsing validation |
+| Invalid ranges | Minimum and maximum constraints |
+| Error responses | HTTP status, error location and error type |
 
-Update and delete operations are not yet covered by the automated test suite.
+Database-dependent tests use isolated temporary SQLite databases through pytest fixtures and monkeypatching.
 
-### Database Isolation
+Prediction tests use FastAPI TestClient and the trained model artifact without requiring a running Uvicorn server.
 
-Database-dependent tests use pytest fixtures, temporary SQLite databases and monkeypatching.
+### Verified Test Results
 
-The `test_bd` fixture:
+| Test suite | Passed | Failed | Duration |
+|---|---:|---:|---:|
+| Valid prediction inputs | 2 | 0 | 2.76s |
+| Invalid prediction inputs | 4 | 0 | 8.73s |
 
-- Creates a temporary SQLite database.
-- Initializes the tasks table.
-- Replaces the application's database connection during testing.
+These prediction tests were verified in separate executions on Windows using Python 3.14.7 and pytest 9.2.0.
 
-This allows automated tests to run independently of the application's local database and Docker volume.
+The previous backend regression suite contained five passing tests. A combined regression run after the AI integration remains pending verification.
 
-Running `python bd.py` is not required before running the current test suite.
+## Continuous Integration
 
-### Verified Local Test Result
+GitHub Actions automatically executes the test suite on pushes to the `main` branch.
 
 ```text
-5 passed in 1.25s
+Push to main
+     |
+Checkout source code
+     |
+Set up Python 3.14
+     |
+Install dependencies
+     |
+Run pytest
+     |
+Report results
 ```
 
-## Continuous Integration (CI)
-
-This project uses GitHub Actions to automatically run automated tests on every push to the `main` branch.
-
-### Workflow Configuration
-
-| Setting | Value |
+| Configuration | Value |
 |---|---|
-| Workflow name | CloudTask CI |
-| Configuration file | `.github/workflows/ci.yml` |
-| Trigger | Push |
-| Branch | main |
-| Job | test |
+| Workflow | CloudTask CI |
+| File | `.github/workflows/ci.yml` |
 | Runner | ubuntu-latest |
-| Python version | 3.14 |
-| Testing framework | pytest |
+| Trigger | Push to main |
+| Test command | `python -m pytest -v` |
 
-### CI Pipeline
+The latest previously verified CI run completed successfully in 47 seconds at commit `ea7bc4c`.
 
-```text
-Developer
-    |
-    +-- Git commit
-    |
-    +-- Git push to main
-              |
-              v
-        GitHub Actions
-              |
-              v
-        Ubuntu Runner
-              |
-              +-- Checkout source code
-              |
-              +-- Set up Python 3.14
-              |
-              +-- Install dependencies
-              |
-              +-- Run automated tests
-              |
-              v
-        Success or Failure
-```
+CI execution for the new inference implementation remains pending.
 
-### Workflow Steps
+[GitHub Actions](https://github.com/khalil-hamrouni/cloudtask-api/actions)
 
-| Step | Implementation | Purpose |
-|---|---|---|
-| Checkout source code | `actions/checkout@v4` | Retrieve repository files |
-| Set up Python | `actions/setup-python@v5` | Prepare the Python environment |
-| Install dependencies | `pip install -r requirements.txt` | Install required libraries |
-| Run tests | `python -m pytest -v` | Execute automated tests |
+## Docker and Persistent Storage
 
-The current CI pipeline runs directly on an Ubuntu runner without requiring Docker or Docker Compose.
+The existing Docker Compose configuration provides an API service with persistent SQLite storage through a named volume.
 
-### How to View CI Results
-
-1. Open the GitHub repository.
-2. Select the Actions tab.
-3. Select the CloudTask CI workflow.
-4. Open the latest workflow run.
-5. Select the test job.
-6. Expand the Run tests step to inspect the logs.
-
-A successful workflow indicates that all required workflow steps completed successfully.
-
-### Verified CI Results
-
-| Workflow | Commit | Status | Duration |
-|---|---|---|---|
-| CloudTask CI #1 | `9fadb3e` | Failed | 20s |
-| CloudTask CI #2 | `976a996` | Success | 16s |
-
-Latest verified CI test result:
-
-| Metric | Result |
+| Configuration | Value |
 |---|---|
-| Tests collected | 5 |
-| Tests passed | 5 |
-| Tests failed | 0 |
-| Deprecation warnings in pytest logs | 1 |
-| Operating system | Linux |
-| Python version | 3.14.10 |
-| Pytest version | 9.2.0 |
+| Service | api |
+| Host address | 127.0.0.1 |
+| Port | 8000 |
+| Database environment variable | DB_PATH |
+| Container database path | /data/tasks.db |
+| Named volume | task_data |
+| Mount point | /data |
 
-[View GitHub Actions results](https://github.com/khalil-hamrouni/cloudtask-api/actions)
+Database persistence was previously verified through container removal and recreation.
 
-### CI Debugging and Resolution
+### Container Integration Status
 
-The initial CI execution detected a database isolation issue in `test_get_task`.
+The existing Docker configuration was validated for the original task management API.
 
-Error:
+The current Docker image configuration must be updated to include the AI inference module and trained model artifact before the integrated application can be considered container-ready.
 
-```text
-sqlite3.OperationalError: no such table: tasks
-```
+Local Python execution is the recommended method for running the current AI implementation.
 
-The test depended on the application's existing local database, which was unavailable in the GitHub Actions environment.
-
-The issue was resolved by applying the existing `test_bd` fixture:
-
-```python
-def test_get_task(test_bd):
-```
-
-The fix was verified locally and through a successful GitHub Actions execution.
-
-**Fix commit:** `976a996`
-
-### Known Limitations
-
-- The pytest logs report a non-blocking StarletteDeprecationWarning related to HTTPX and recommend migrating to httpx2. This requires future compatibility review.
-- Automated tests currently cover task creation, retrieval and input validation.
-- The CI workflow does not currently build or test the Docker image.
-- Automated deployment is not configured.
-
-## Alternative — Standalone Docker
-
-The application can also run without Docker Compose.
+After container integration is updated and verified, the intended Compose startup command is:
 
 ```bash
-docker build -t cloudtask-api:1.0 .
-docker run --name cloudtask-api -p 127.0.0.1:8000:8000 cloudtask-api:1.0
+docker compose up --build -d
 ```
 
-Stop the Compose application before using this alternative to avoid port conflicts.
+Removing containers with `docker compose down` preserves the named database volume. Using `docker compose down -v` also removes the volume and can delete stored data.
 
-To manage the standalone container:
+## Limitations
 
-```bash
-docker logs cloudtask-api
-docker stop cloudtask-api
-docker start cloudtask-api
-```
+- The machine learning model is trained on synthetic data rather than real task completion records.
+- Predictive performance has not been validated on real-world data.
+- The model uses a limited feature set and cannot account for developer experience, task descriptions or unexpected events.
+- Although priority is accepted as an input feature, it is not used in the current trained tree's decision nodes.
+- Predictions represent estimated outcomes rather than guarantees.
+- The model does not automatically learn from incoming requests.
+- Automated update and delete tests remain outstanding.
+- Full regression testing and CI verification for the integrated AI implementation remain pending.
+- Model artifact paths and dependency management require further portability improvements.
+- Docker integration for the inference service remains unverified.
+- Production deployment is not configured.
 
-Unlike the Docker Compose configuration, this standalone command does not attach persistent storage. Removing the standalone container can therefore delete its database.
+## Roadmap
+
+- Complete combined API regression testing.
+- Improve model artifact and dependency management.
+- Integrate the inference service into the Docker image.
+- Verify the updated CI pipeline.
+- Add automated coverage for task updates and deletions.
+- Evaluate the model using real-world task data.
+- Prepare a reproducible deployment environment.
 
 ## Project Status
 
-**Status: In Development**
+**In Development**
 
-### Completed
-
-- [x] Git and GitHub setup
-- [x] REST API development
-- [x] CRUD operations
-- [x] SQLite integration
-- [x] Input validation
-- [x] Automated API testing
-- [x] Project documentation
-- [x] Docker containerization
-- [x] Docker Compose configuration
-- [x] Environment-based database configuration
-- [x] Persistent database storage
-- [x] Container recreation and persistence verification
-- [x] Continuous Integration with GitHub Actions
-- [x] Automatic testing on push
-- [x] Database isolation for database-dependent tests
-- [x] Successful CI execution verified
+The task management backend and local machine learning inference endpoint have been implemented and tested. Production readiness and real-world model reliability have not yet been established.
 
 ## Author
 
-Mohamed Khalil Hamrouni
+**Mohamed Khalil Hamrouni**
 
-GitHub: https://github.com/khalil-hamrouni
+[GitHub](https://github.com/khalil-hamrouni)

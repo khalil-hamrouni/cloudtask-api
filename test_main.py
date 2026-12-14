@@ -85,3 +85,55 @@ def test_reject_whiteespace_title(test_bd):
     }
  )
  assert responce.status_code ==422
+
+@pytest.mark.parametrize(
+    "minutes, difficulty, priority, expected",
+    [
+        (60, 2, 3, 1),
+        (100, 3, 1, 0)
+    ]
+)
+def test_predict_valid_input(minutes, difficulty, priority, expected):
+    response = client.post("/predict", json={
+        "estimated_minutes": minutes,
+        "difficulty": difficulty,
+        "priority": priority
+    })
+
+    assert response.status_code == 200
+    assert response.json()["prediction"] == expected
+
+@pytest.mark.parametrize(
+    "payload, expected_field, expected_error",
+    [
+        (
+            {"estimated_minutes": 60, "difficulty": 2},
+            "priority",
+            "missing"
+        ),
+        (
+            {"estimated_minutes": 60, "difficulty": "abc", "priority": 3},
+            "difficulty",
+            "int_parsing"
+        ),
+        (
+            {"estimated_minutes": 10, "difficulty": 2, "priority": 3},
+            "estimated_minutes",
+            "greater_than_equal"
+        ),
+        (
+            {"estimated_minutes": 60, "difficulty": 5, "priority": 3},
+            "difficulty",
+            "less_than_equal"
+        )
+    ]
+)
+def test_predict_invalid_input(payload, expected_field, expected_error):
+    response = client.post("/predict", json=payload)
+
+    assert response.status_code == 422
+
+    error = response.json()["detail"][0]
+
+    assert error["loc"] == ["body", expected_field]
+    assert error["type"] == expected_error

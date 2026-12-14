@@ -1,7 +1,8 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints ,Field
 from typing import Annotated
 from bd import get_db_connection
+from ai.predictor import predict_completion
 
 
 app=FastAPI()
@@ -15,6 +16,24 @@ class TaskCreate(BaseModel):
                      )
     ]
     done: bool = False
+
+class PredictionRequest(BaseModel):
+    estimated_minutes:int=Field(ge=15,le=120)
+    difficulty:int=Field(ge=1,le=3)
+    priority:int=Field(ge=1,le=3)
+
+@app.post("/predict")
+def predict_task(task:PredictionRequest):
+  # prediction=predict_completion(
+  #   task.estimated_minutes,task.difficulty,task.priority
+  # )
+  prediction=predict_completion(
+      **task.model_dump()
+    )
+  return{
+       "prediction":prediction
+  }
+
 
 @app.post("/tasks",status_code=201)
 def create_task(task : TaskCreate):

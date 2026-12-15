@@ -137,3 +137,52 @@ def test_predict_invalid_input(payload, expected_field, expected_error):
 
     assert error["loc"] == ["body", expected_field]
     assert error["type"] == expected_error
+
+def test_update_task(test_bd):
+    response = client.post("/tasks", json={
+        "title": "Original task",
+        "done": False
+    })
+
+    assert response.status_code == 201
+    task_id = response.json()["id"]
+
+    response = client.put(f"/tasks/{task_id}", json={
+        "title": "Updated task",
+        "done": True
+    })
+
+    assert response.status_code == 200
+
+    response = client.get("/tasks")
+    assert response.status_code == 200
+
+    tasks = response.json()["tasks"]
+
+    assert any(
+        task["id"] == task_id
+        and task["title"] == "Updated task"
+        and task["done"] is True
+        for task in tasks
+    )
+def test_delete_task(test_bd):
+    response = client.post("/tasks", json={
+        "title": "Task to delete",
+        "done": False
+    })
+
+    assert response.status_code == 201
+    task_id = response.json()["id"]
+
+    response = client.delete(f"/tasks/{task_id}")
+    assert response.status_code == 200
+
+    response = client.get("/tasks")
+    assert response.status_code == 200
+
+    tasks = response.json()["tasks"]
+
+    assert not any(
+        task["id"] == task_id
+        for task in tasks
+    )

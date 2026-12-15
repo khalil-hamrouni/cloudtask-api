@@ -1,7 +1,9 @@
 import joblib
 import pandas as pd
+from pathlib import Path
 
-model_path = "ai/models/decision_tree.joblib"
+model_path = Path(__file__).resolve().parent / "models" / "decision_tree.joblib"
+
 
 model = joblib.load(model_path)
 
@@ -17,6 +19,4 @@ def predict_completion(
         "priority": [priority]
     })
 
-    prediction = model.predict(features)
-
-    return int(prediction[0])
+    return int(model.predict(features)[0])
